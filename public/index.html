@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RunTracker Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-primary: #0a0a0b;
+      --bg-secondary: #141417;
+      --bg-tertiary: #1e1e22;
+      --bg-card: #1a1a1e;
+      --bg-hover: #252529;
+      --text-primary: #ffffff;
+      --text-secondary: #a0a0a0;
+      --text-muted: #606065;
+      --accent: #ff6b35;
+      --accent-hover: #ff8555;
+      --accent-soft: rgba(255, 107, 53, 0.12);
+      --accent-glow: rgba(255, 107, 53, 0.25);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.12);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.12);
+      --purple: #8b5cf6;
+      --purple-soft: rgba(139, 92, 246, 0.12);
+      --border: #2a2a2f;
+      --border-light: #3a3a40;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.3);
+      --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; line-height: 1.5; }
+    
+    .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 1000; display: flex; flex-direction: column; gap: 12px; }
+    .toast { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px 20px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); animation: slideIn 0.3s ease; min-width: 300px; }
+    .toast.success { border-color: var(--success); }
+    .toast.error { border-color: var(--danger); }
+    .toast-icon { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .toast.success .toast-icon { background: var(--success-soft); color: var(--success); }
+    .toast.error .toast-icon { background: var(--danger-soft); color: var(--danger); }
+    .toast-content { flex: 1; }
+    .toast-title { font-weight: 600; font-size: 0.9rem; }
+    .toast-message { font-size: 0.8rem; color: var(--text-secondary); }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes slideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+    
+    .header { background: linear-gradient(180deg, var(--bg-secondary) 0%, transparent 100%); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 20px 24px; position: sticky; top: 0; z-index: 100; }
+    .header-content { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+    .logo { display: flex; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; }
+    .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent) 0%, var(--warning) 100%); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; }
+    .logo-icon svg { color: white; }
+    .header-right { display: flex; align-items: center; gap: 24px; }
+    .header-nav { display: flex; gap: 8px; }
+    .nav-btn { padding: 10px 16px; border-radius: var(--radius-md); font-size: 0.9rem; font-weight: 500; background: transparent; color: var(--text-secondary); border: none; cursor: pointer; transition: var(--transition); }
+    .nav-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .header-stats { display: flex; gap: 32px; }
+    .header-stat { text-align: center; }
+    .header-stat-value { font-size: 1.4rem; font-weight: 700; background: linear-gradient(135deg, var(--accent) 0%, var(--warning) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .header-stat-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+    
+    .main { max-width: 1400px; margin: 0 auto; padding: 32px 24px; display: grid; grid-template-columns: 400px 1fr; gap: 32px; }
+    
+    .sidebar { display: flex; flex-direction: column; gap: 24px; }
+    
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); overflow: hidden; }
+    .card-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .card-title { font-size: 0.95rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 10px; }
+    .card-title-icon { width: 32px; height: 32px; background: var(--accent-soft); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: var(--accent); }
+    .card-body { padding: 24px; }
+    
+    .activity-type-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
+    .type-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border-radius: var(--radius-md); background: var(--bg-tertiary); border: 1px solid transparent; cursor: pointer; transition: var(--transition); }
+    .type-btn:hover { background: var(--bg-hover); }
+    .type-btn.active { background: var(--accent-soft); border-color: var(--accent); }
+    .type-btn svg { width: 24px; height: 24px; color: var(--text-secondary); }
+    .type-btn.active svg { color: var(--accent); }
+    .type-btn span { font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; }
+    .type-btn.active span { color: var(--accent); }
+    
+    .form-group { margin-bottom: 16px; }
+    .form-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 8px; display: block; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .input-wrapper { position: relative; }
+    .input-field { width: 100%; background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; color: var(--text-primary); font-size: 1rem; transition: var(--transition); }
+    .input-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .input-field::placeholder { color: var(--text-muted); }
+    .input-suffix { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.85rem; pointer-events: none; }
+    
+    .btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 24px; border-radius: var(--radius-md); font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: var(--transition); border: none; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%); color: white; box-shadow: 0 4px 16px var(--accent-glow); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 24px var(--accent-glow); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--bg-hover); border-color: var(--border-light); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); padding: 8px 14px; font-size: 0.8rem; }
+    .btn-danger:hover { background: var(--danger); color: white; }
+    .btn-sm { padding: 8px 16px; font-size: 0.85rem; }
+    .btn-full { width: 100%; }
+    
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .stat-card { background: var(--bg-tertiary); border-radius: var(--radius-md); padding: 16px; text-align: center; position: relative; overflow: hidden; }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); opacity: 0.5; }
+    .stat-card.highlight::before { background: linear-gradient(90deg, var(--accent), var(--warning)); opacity: 1; }
+    .stat-value { font-size: 1.75rem; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+    .stat-card.highlight .stat-value { background: linear-gradient(135deg, var(--accent) 0%, var(--warning) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .stat-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    
+    .best-pace-card { background: linear-gradient(135deg, var(--accent) 0%, var(--warning) 100%); border-radius: var(--radius-xl); padding: 28px; text-align: center; position: relative; overflow: hidden; }
+    .best-pace-card::before { content: ''; position: absolute; top: -50%; right: -50%; width: 100%; height: 100%; background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%); }
+    .best-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+    .best-value { font-size: 3.5rem; font-weight: 900; line-height: 1; }
+    .best-unit { font-size: 1.1rem; opacity: 0.9; margin-top: 4px; }
+    .best-details { display: flex; justify-content: center; gap: 24px; margin-top: 20px; font-size: 0.9rem; opacity: 0.9; }
+    .best-details span { display: flex; align-items: center; gap: 6px; }
+    
+    .chart-container { padding: 0 24px 24px; }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .chart-tabs { display: flex; gap: 4px; background: var(--bg-tertiary); padding: 4px; border-radius: var(--radius-sm); }
+    .chart-tab { padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: var(--transition); }
+    .chart-tab.active { background: var(--bg-card); color: var(--text-primary); }
+    .chart-area { height: 120px; display: flex; align-items: flex-end; gap: 8px; padding: 0 4px; }
+    .chart-bar-container { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; }
+    .chart-bar-wrapper { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+    .chart-bar { width: 100%; background: linear-gradient(180deg, var(--accent) 0%, var(--accent-hover) 100%); border-radius: 4px 4px 0 0; min-height: 4px; transition: height 0.4s ease; position: relative; }
+    .chart-bar.inactive { background: var(--bg-tertiary); }
+    .chart-bar:hover::after { content: attr(data-value) 'km'; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--bg-card); padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; white-space: nowrap; margin-bottom: 4px; border: 1px solid var(--border); }
+    .chart-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+    .chart-label.today { color: var(--accent); }
+    .chart-empty { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-muted); font-size: 0.85rem; }
+    
+    .streak-card { display: flex; align-items: center; gap: 16px; padding: 20px 24px; background: linear-gradient(135deg, var(--purple-soft) 0%, var(--accent-soft) 100%); border-radius: var(--radius-xl); }
+    .streak-icon { width: 48px; height: 48px; background: linear-gradient(135deg, var(--purple) 0%, var(--accent) 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .streak-icon svg { width: 24px; height: 24px; color: white; }
+    .streak-info { flex: 1; }
+    .streak-value { font-size: 1.75rem; font-weight: 800; }
+    .streak-label { font-size: 0.8rem; color: var(--text-secondary); }
+    .streak-flame { font-size: 2rem; }
+    
+    .goals-section { padding: 24px; }
+    .goal-item { margin-bottom: 20px; }
+    .goal-item:last-child { margin-bottom: 0; }
+    .goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .goal-title { font-size: 0.85rem; font-weight: 600; }
+    .goal-progress-text { font-size: 0.8rem; color: var(--text-secondary); }
+    .goal-bar { height: 8px; background: var(--bg-tertiary); border-radius: 4px; overflow: hidden; }
+    .goal-fill { height: 100%; background: linear-gradient(90deg, var(--accent) 0%, var(--success) 100%); border-radius: 4px; transition: width 0.5s ease; }
+    
+    .content { display: flex; flex-direction: column; gap: 24px; }
+    
+    .time-filters { display: flex; gap: 8px; }
+    .filter-btn { padding: 8px 16px; border-radius: var(--radius-sm); font-size: 0.8rem; font-weight: 600; background: var(--bg-tertiary); color: var(--text-muted); border: none; cursor: pointer; transition: var(--transition); }
+    .filter-btn:hover { background: var(--bg-hover); color: var(--text-secondary); }
+    .filter-btn.active { background: var(--accent-soft); color: var(--accent); }
+    
+    .activity-list { display: flex; flex-direction: column; gap: 16px; }
+    .activity-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; transition: var(--transition); cursor: pointer; }
+    .activity-item:hover { border-color: var(--border-light); transform: translateY(-2px); box-shadow: var(--shadow); }
+    .activity-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+    .activity-info { display: flex; align-items: center; gap: 14px; }
+    .activity-icon { width: 48px; height: 48px; background: var(--accent-soft); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--accent); }
+    .activity-details h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 2px; }
+    .activity-details p { font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+    .activity-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; }
+    .activity-badge.pr { background: var(--warning-soft); color: var(--warning); }
+    .activity-actions { display: flex; gap: 8px; opacity: 0; transition: var(--transition); }
+    .activity-item:hover .activity-actions { opacity: 1; }
+    
+    .activity-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .activity-stat { text-align: center; }
+    .activity-stat-value { font-size: 1.3rem; font-weight: 700; margin-bottom: 2px; }
+    .activity-stat-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    
+    .activity-stat:nth-child(1) .activity-stat-value { color: var(--text-primary); }
+    .activity-stat:nth-child(2) .activity-stat-value { color: var(--text-primary); }
+    .activity-stat:nth-child(3) .activity-stat-value { color: var(--accent); }
+    .activity-stat:nth-child(4) .activity-stat-value { color: var(--success); }
+    
+    .empty-state { text-align: center; padding: 60px 20px; }
+    .empty-icon { width: 100px; height: 100px; background: var(--bg-tertiary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; color: var(--text-muted); position: relative; }
+    .empty-icon::after { content: ''; position: absolute; inset: -8px; border: 2px dashed var(--border); border-radius: 50%; }
+    .empty-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 8px; }
+    .empty-text { color: var(--text-secondary); font-size: 0.95rem; max-width: 300px; margin: 0 auto; }
+    
+    .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; gap: 16px; color: var(--text-muted); }
+    .loading-spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(4px); z-index: 200; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .modal-overlay.active { opacity: 1; pointer-events: auto; }
+    .modal { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; transform: scale(0.95); transition: transform 0.2s; }
+    .modal-overlay.active .modal { transform: scale(1); }
+    .modal-header { padding: 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-title { font-size: 1.2rem; font-weight: 700; }
+    .modal-close { width: 36px; height: 36px; border-radius: 50%; background: var(--bg-tertiary); border: none; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: var(--transition); }
+    .modal-close:hover { background: var(--danger-soft); color: var(--danger); }
+    .modal-body { padding: 24px; }
+    .modal-footer { padding: 24px; border-top: 1px solid var(--border); display: flex; gap: 12px; justify-content: flex-end; }
+    
+    .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .detail-item { background: var(--bg-tertiary); padding: 16px; border-radius: var(--radius-md); }
+    .detail-value { font-size: 1.5rem; font-weight: 700; margin-bottom: 4px; }
+    .detail-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    
+    .pr-section { background: linear-gradient(135deg, var(--warning-soft) 0%, var(--accent-soft) 100%); border-radius: var(--radius-lg); padding: 16px; margin-top: 16px; }
+    .pr-title { font-size: 0.8rem; font-weight: 700; color: var(--warning); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .pr-value { font-size: 1.5rem; font-weight: 800; }
+    
+    .footer-actions { display: flex; gap: 12px; }
+    
+    @media (max-width: 1100px) {
+      .main { grid-template-columns: 1fr; }
+      .header-stats { display: none; }
+    }
+    @media (max-width: 600px) {
+      .header-nav { display: none; }
+      .main { padding: 16px; }
+      .card-body { padding: 16px; }
+      .form-row { grid-template-columns: 1fr; }
+      .activity-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-content">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 4v16"/>
+            <path d="M17 4v16"/>
+            <path d="M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>
+          </svg>
+        </div>
+        RunTracker<span style="color: var(--accent)">Pro</span>
+      </div>
+      <div class="header-right">
+        <nav class="header-nav">
+          <button class="nav-btn active">Dashboard</button>
+          <button class="nav-btn">Activities</button>
+          <button class="nav-btn">Goals</button>
+        </nav>
+        <div class="header-stats">
+          <div class="header-stat">
+            <div class="header-stat-value" id="headerDistance">0</div>
+            <div class="header-stat-label">KM This Month</div>
+          </div>
+          <div class="header-stat">
+            <div class="header-stat-value" id="headerRuns">0</div>
+            <div class="header-stat-label">Total Runs</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+  
+  <main class="main">
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 8v8"/>
+                <path d="M8 12h8"/>
+              </svg>
+            </div>
+            Log Activity
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="activity-type-selector">
+            <div class="type-btn active" data-type="run">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 4v16"/>
+                <path d="M17 4v16"/>
+                <path d="M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>
+              </svg>
+              <span>Run</span>
+            </div>
+            <div class="type-btn" data-type="trail">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+              </svg>
+              <span>Trail</span>
+            </div>
+            <div class="type-btn" data-type="walk">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="5" r="1"/>
+                <path d="m9 20 3-6 3 6"/>
+                <path d="m6 8 6 2 6-2"/>
+                <path d="M12 10v4"/>
+              </svg>
+              <span>Walk</span>
+            </div>
+            <div class="type-btn" data-type="cycle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18.5" cy="17.5" r="3.5"/>
+                <circle cx="5.5" cy="17.5" r="3.5"/>
+                <circle cx="15" cy="5" r="1"/>
+                <path d="M12 17.5V14l-3-3 4-3 2 3h2"/>
+              </svg>
+              <span>Cycle</span>
+            </div>
+          </div>
+          
+          <form id="runForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Distance</label>
+                <div class="input-wrapper">
+                  <input type="number" class="input-field" id="distance" step="0.01" min="0.1" placeholder="5.00" required>
+                  <span class="input-suffix">km</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Time</label>
+                <div class="input-wrapper">
+                  <input type="number" class="input-field" id="time" step="0.1" min="0.1" placeholder="25" required>
+                  <span class="input-suffix">min</span>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Notes (optional)</label>
+              <input type="text" class="input-field" id="notes" placeholder="How did it feel?">
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14"/>
+                <path d="M5 12h14"/>
+              </svg>
+              Save Activity
+            </button>
+          </form>
+        </div>
+      </div>
+      
+      <div id="bestPaceCard" class="best-pace-card" style="display: none;">
+        <div class="best-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          Personal Best
+        </div>
+        <div class="best-value" id="bestPaceValue">--:--</div>
+        <div class="best-unit">min / km</div>
+        <div class="best-details">
+          <span id="bestDistance">- km</span>
+          <span id="bestTime">- min</span>
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+              </svg>
+            </div>
+            Weekly Streak
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="streak-card">
+            <div class="streak-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+              </svg>
+            </div>
+            <div class="streak-info">
+              <div class="streak-value"><span id="streakCount">0</span> days</div>
+              <div class="streak-label">Keep it up!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 3v18h18"/>
+                <path d="m19 9-5 5-4-4-3 3"/>
+              </svg>
+            </div>
+            Distance Chart
+          </div>
+          <div class="chart-tabs">
+            <div class="chart-tab active" data-period="week">W</div>
+            <div class="chart-tab" data-period="month">M</div>
+          </div>
+        </div>
+        <div class="chart-container">
+          <div class="chart-area" id="distanceChart"></div>
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+              </svg>
+            </div>
+            Monthly Goals
+          </div>
+        </div>
+        <div class="goals-section">
+          <div class="goal-item">
+            <div class="goal-header">
+              <span class="goal-title">Monthly Distance</span>
+              <span class="goal-progress-text" id="goalDistanceText">0 / 50 km</span>
+            </div>
+            <div class="goal-bar">
+              <div class="goal-fill" id="goalDistanceFill" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="goal-item">
+            <div class="goal-header">
+              <span class="goal-title">Weekly Runs</span>
+              <span class="goal-progress-text" id="goalRunsText">0 / 4 runs</span>
+            </div>
+            <div class="goal-bar">
+              <div class="goal-fill" id="goalRunsFill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+              </svg>
+            </div>
+            Summary
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-value" id="totalDistance">0</div>
+              <div class="stat-label">Total KM</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="totalTime">0</div>
+              <div class="stat-label">Total MIN</div>
+            </div>
+            <div class="stat-card highlight">
+              <div class="stat-value" id="avgPace">0</div>
+              <div class="stat-label">Avg Pace</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="totalRuns">0</div>
+              <div class="stat-label">Total Runs</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    
+    <section class="content">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <div class="card-title-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 3h5v5"/>
+                <path d="M8 3H3v5"/>
+                <path d="M21 3l-7 7"/>
+                <path d="M3 3l7 7"/>
+                <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5"/>
+                <path d="M16 16l5 5"/>
+                <path d="M19 21l2-2"/>
+              </svg>
+            </div>
+            Recent Activities
+          </div>
+          <div class="time-filters">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="week">This Week</button>
+            <button class="filter-btn" data-filter="month">This Month</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="activity-list" id="activityList">
+            <div class="loading">
+              <div class="loading-spinner"></div>
+              <span>Loading activities...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  
+  <div class="modal-overlay" id="activityModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Activity Details</h2>
+        <button class="modal-close" onclick="closeModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" id="modalDelete">Delete Activity</button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    const API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+      ? 'http://localhost:3000' 
+      : '';
+
+    let allRuns = [];
+    let currentFilter = 'all';
+    let chartPeriod = 'week';
+    let selectedType = 'run';
+    let bestPace = null;
+
+    const activityNames = {
+      run: ['Morning Run', 'Evening Run', 'Lunch Run', 'Recovery Run', 'Interval Training', 'Easy Run', 'Tempo Run', 'Long Run'],
+      trail: ['Trail Adventure', 'Mountain Trail', 'Forest Run', 'Trail Exploration'],
+      walk: ['Morning Walk', 'Evening Stroll', 'Power Walk', 'Hiking'],
+      cycle: ['Morning Ride', 'Evening Ride', 'Road Cycling', 'Interval Ride', 'Endurance Ride']
+    };
+
+    const timeOfDay = () => {
+      const hour = new Date().getHours();
+      if (hour < 12) return 'Morning';
+      if (hour < 17) return 'Afternoon';
+      if (hour < 21) return 'Evening';
+      return 'Night';
+    };
+
+    function showToast(type, title, message) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerHTML = `
+        <div class="toast-icon">
+          ${type === 'success' ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'}
+        </div>
+        <div class="toast-content">
+          <div class="toast-title">${title}</div>
+          <div class="toast-message">${message}</div>
+        </div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease forwards';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      const today = new Date();
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      
+      if (date.toDateString() === today.toDateString()) return 'Today';
+      if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+      return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function formatTime(minutes) {
+      const hrs = Math.floor(minutes / 60);
+      const mins = Math.floor(minutes % 60);
+      const secs = Math.round((minutes % 1) * 60);
+      if (hrs > 0) return `${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function getRandomActivityName(type) {
+      const names = activityNames[type] || activityNames.run;
+      return names[Math.floor(Math.random() * names.length)];
+    }
+
+    async function fetchData() {
+      try {
+        const [runsRes, statsRes, bestRes] = await Promise.all([
+          fetch(`${API_URL}/runs`),
+          fetch(`${API_URL}/stats`),
+          fetch(`${API_URL}/best`)
+        ]);
+        
+        allRuns = await runsRes.json();
+        const stats = await statsRes.json();
+        const best = await bestRes.json();
+        bestPace = best.bestPace;
+        
+        updateStats(stats);
+        updateBestRun(best);
+        updateActivityList();
+        updateChart();
+        updateGoals(stats);
+        updateHeaderStats(stats);
+        updateStreak();
+      } catch (err) {
+        console.error('Error:', err);
+        document.getElementById('activityList').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <div class="empty-title">Unable to connect</div>
+            <div class="empty-text">Make sure the server is running and MongoDB is connected.</div>
+          </div>
+        `;
+      }
+    }
+
+    function updateStats(stats) {
+      document.getElementById('totalDistance').textContent = stats.totalDistance || 0;
+      document.getElementById('totalTime').textContent = Math.round(stats.totalTime || 0);
+      document.getElementById('avgPace').textContent = stats.averagePace ? stats.averagePace.toFixed(1) : 0;
+      document.getElementById('totalRuns').textContent = stats.totalRuns || 0;
+    }
+
+    function updateBestRun(best) {
+      const card = document.getElementById('bestPaceCard');
+      if (best.bestPace) {
+        card.style.display = 'block';
+        document.getElementById('bestPaceValue').textContent = best.bestPace.toFixed(2);
+        document.getElementById('bestDistance').textContent = best.distance + ' km';
+        document.getElementById('bestTime').textContent = best.time + ' min';
+      } else {
+        card.style.display = 'none';
+      }
+    }
+
+    function updateHeaderStats(stats) {
+      const thisMonth = allRuns.filter(r => {
+        const d = new Date(r.date);
+        const now = new Date();
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+      const monthDist = thisMonth.reduce((sum, r) => sum + r.distance, 0);
+      document.getElementById('headerDistance').textContent = monthDist.toFixed(1);
+      document.getElementById('headerRuns').textContent = stats.totalRuns || 0;
+    }
+
+    function updateStreak() {
+      let streak = 0;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const sortedDates = [...new Set(allRuns.map(r => new Date(r.date).toDateString()))].sort((a, b) => new Date(b) - new Date(a));
+      
+      for (let i = 0; i < sortedDates.length; i++) {
+        const checkDate = new Date(today);
+        checkDate.setDate(checkDate.getDate() - i);
+        if (sortedDates.includes(checkDate.toDateString())) {
+          streak++;
+        } else if (i > 0) {
+          break;
+        }
+      }
+      document.getElementById('streakCount').textContent = streak;
+    }
+
+    function updateGoals(stats) {
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const weekStart = new Date(now);
+      weekStart.setDate(now.getDate() - now.getDay());
+      
+      const thisMonthRuns = allRuns.filter(r => new Date(r.date) >= monthStart);
+      const thisWeekRuns = allRuns.filter(r => new Date(r.date) >= weekStart);
+      const monthDist = thisMonthRuns.reduce((sum, r) => sum + r.distance, 0);
+      
+      const monthlyGoal = 50;
+      const weeklyRunsGoal = 4;
+      
+      document.getElementById('goalDistanceText').textContent = `${monthDist.toFixed(1)} / ${monthlyGoal} km`;
+      document.getElementById('goalDistanceFill').style.width = `${Math.min((monthDist / monthlyGoal) * 100, 100)}%`;
+      document.getElementById('goalRunsText').textContent = `${thisWeekRuns.length} / ${weeklyRunsGoal} runs`;
+      document.getElementById('goalRunsFill').style.width = `${Math.min((thisWeekRuns.length / weeklyRunsGoal) * 100, 100)}%`;
+    }
+
+    function updateChart() {
+      const container = document.getElementById('distanceChart');
+      const today = new Date();
+      let data = [];
+      
+      if (chartPeriod === 'week') {
+        const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(today);
+          d.setDate(d.getDate() - i);
+          const dayName = days[d.getDay()];
+          const dayDist = allRuns
+            .filter(r => new Date(r.date).toDateString() === d.toDateString())
+            .reduce((sum, r) => sum + r.distance, 0);
+          data.push({ label: dayName, value: dayDist, isToday: i === 0, date: d.toDateString() });
+        }
+      } else {
+        for (let i = 3; i >= 0; i--) {
+          const weekEnd = new Date(today);
+          weekEnd.setDate(weekEnd.getDate() - (i * 7));
+          const weekStart = new Date(weekEnd);
+          weekStart.setDate(weekStart.getDate() - 6);
+          const weekDist = allRuns
+            .filter(r => {
+              const d = new Date(r.date);
+              return d >= weekStart && d <= weekEnd;
+            })
+            .reduce((sum, r) => sum + r.distance, 0);
+          data.push({ label: `W${4-i}`, value: weekDist, isToday: i === 0, date: weekStart.toDateString() });
+        }
+      }
+      
+      const maxVal = Math.max(...data.map(d => d.value), 1);
+      
+      if (allRuns.length === 0) {
+        container.innerHTML = '<div class="chart-empty">No data yet. Start running!</div>';
+        return;
+      }
+      
+      container.innerHTML = data.map(d => {
+        const height = Math.max((d.value / maxVal) * 100, 4);
+        return `
+          <div class="chart-bar-container">
+            <div class="chart-bar-wrapper">
+              <div class="chart-bar ${d.value === 0 ? 'inactive' : ''}" style="height: ${height}%" data-value="${d.value.toFixed(1)}"></div>
+            </div>
+            <div class="chart-label ${d.isToday ? 'today' : ''}">${d.label}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getFilteredRuns() {
+      const now = new Date();
+      let filtered = [...allRuns];
+      
+      if (currentFilter === 'week') {
+        const weekStart = new Date(now);
+        weekStart.setDate(now.getDate() - now.getDay());
+        weekStart.setHours(0, 0, 0, 0);
+        filtered = filtered.filter(r => new Date(r.date) >= weekStart);
+      } else if (currentFilter === 'month') {
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        filtered = filtered.filter(r => new Date(r.date) >= monthStart);
+      }
+      
+      return filtered;
+    }
+
+    function updateActivityList() {
+      const list = document.getElementById('activityList');
+      const filtered = getFilteredRuns();
+      
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M13 4v16"/>
+                <path d="M17 4v16"/>
+                <path d="M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>
+              </svg>
+            </div>
+            <div class="empty-title">No activities yet</div>
+            <div class="empty-text">Log your first run to get started on your fitness journey!</div>
+          </div>
+        `;
+        return;
+      }
+      
+      list.innerHTML = filtered.map(run => {
+        const isPR = bestPace && run.pace <= bestPace && run.pace === parseFloat(bestPace.toFixed(2));
+        const name = run.name || getRandomActivityName(run.type || 'run');
+        
+        return `
+          <div class="activity-item" onclick="openModal('${run.id}')">
+            <div class="activity-header">
+              <div class="activity-info">
+                <div class="activity-icon">
+                  ${getActivityIcon(run.type || 'run')}
+                </div>
+                <div class="activity-details">
+                  <h3>${name}</h3>
+                  <p>
+                    ${formatDate(run.date)}
+                    ${isPR ? '<span class="activity-badge pr"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> PR</span>' : ''}
+                  </p>
+                </div>
+              </div>
+              <div class="activity-actions">
+                <button class="btn btn-danger" onclick="event.stopPropagation(); deleteRun('${run.id}')">Delete</button>
+              </div>
+            </div>
+            <div class="activity-stats">
+              <div class="activity-stat">
+                <div class="activity-stat-value">${run.distance}</div>
+                <div class="activity-stat-label">KM</div>
+              </div>
+              <div class="activity-stat">
+                <div class="activity-stat-value">${formatTime(run.time)}</div>
+                <div class="activity-stat-label">TIME</div>
+              </div>
+              <div class="activity-stat">
+                <div class="activity-stat-value">${run.pace}</div>
+                <div class="activity-stat-label">PACE</div>
+              </div>
+              <div class="activity-stat">
+                <div class="activity-stat-value">${calcCalories(run.distance)}</div>
+                <div class="activity-stat-label">CAL</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getActivityIcon(type) {
+      const icons = {
+        run: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4v16"/><path d="M17 4v16"/><path d="M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/></svg>',
+        trail: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>',
+        walk: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/></svg>',
+        cycle: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>'
+      };
+      return icons[type] || icons.run;
+    }
+
+    function calcCalories(distance) {
+      return Math.round(distance * 60);
+    }
+
+    function openModal(id) {
+      const run = allRuns.find(r => r.id === id);
+      if (!run) return;
+      
+      document.getElementById('modalTitle').textContent = run.name || 'Activity Details';
+      document.getElementById('modalBody').innerHTML = `
+        <div class="detail-grid">
+          <div class="detail-item">
+            <div class="detail-value">${run.distance}</div>
+            <div class="detail-label">Distance (km)</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-value">${formatTime(run.time)}</div>
+            <div class="detail-label">Duration</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-value">${run.pace}</div>
+            <div class="detail-label">Pace (min/km)</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-value">${calcCalories(run.distance)}</div>
+            <div class="detail-label">Calories</div>
+          </div>
+        </div>
+        ${bestPace && run.pace <= bestPace ? `
+          <div class="pr-section">
+            <div class="pr-title">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Personal Record!
+            </div>
+            <div class="pr-value">${run.pace} min/km</div>
+          </div>
+        ` : ''}
+      `;
+      document.getElementById('modalDelete').onclick = () => { deleteRun(id); closeModal(); };
+      document.getElementById('activityModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('activityModal').classList.remove('active');
+    }
+
+    document.getElementById('activityModal').addEventListener('click', (e) => {
+      if (e.target.classList.contains('modal-overlay')) closeModal();
+    });
+
+    async function deleteRun(id) {
+      if (!confirm('Delete this activity?')) return;
+      await fetch(`${API_URL}/run/${id}`, { method: 'DELETE' });
+      showToast('success', 'Deleted', 'Activity removed successfully');
+      fetchData();
+    }
+
+    document.getElementById('runForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const distance = parseFloat(document.getElementById('distance').value);
+      const time = parseFloat(document.getElementById('time').value);
+      const notes = document.getElementById('notes').value;
+      
+      const response = await fetch(`${API_URL}/run`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ distance, time, type: selectedType, name: getRandomActivityName(selectedType), notes })
+      });
+      
+      if (response.ok) {
+        document.getElementById('runForm').reset();
+        showToast('success', 'Saved', `${selectedType.charAt(0).toUpperCase() + selectedType.slice(1)} logged successfully!`);
+        fetchData();
+      }
+    });
+
+    document.querySelectorAll('.type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedType = btn.dataset.type;
+      });
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        updateActivityList();
+      });
+    });
+
+    document.querySelectorAll('.chart-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        chartPeriod = tab.dataset.period;
+        updateChart();
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    fetchData();
+    setInterval(fetchData, 10000);
+  </script>
+</body>
+</html>
